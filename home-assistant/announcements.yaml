@@ -1,0 +1,83 @@
+# Alexa announcements when the water runs low.
+# Needs the Alexa Media Player integration (HACS). Replace media_player.echo_show and
+# notify.alexa_media_echo_show with your own Echo; the sensor names come from the firmware.
+#
+# - below 50 %: "We're at half the water."
+# - below 20, 18, 15 and 10 %: "Hey, refill the bottle before you make a coffee."
+# Each threshold must stay crossed for 1 minute (the pump vibrates while the coffee runs), fires once per
+# bottle and re-arms by itself when the bottle is refilled. Quiet hours: nothing before 07:00 or after 21:00.
+# Triggers coming from unavailable/unknown are ignored, so a restart of the ESP32 or of Home Assistant
+# does not repeat the thresholds already announced. Mode queued: a coffee that crosses two thresholds
+# gets two announcements.
+alias: Coffee - Alexa announcements on the water level
+mode: queued
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.coffee_water_scale_water_percent
+    below: 50
+    for:
+      minutes: 1
+    id: half
+  - trigger: numeric_state
+    entity_id: sensor.coffee_water_scale_water_percent
+    below: 20
+    for:
+      minutes: 1
+    id: refill
+  - trigger: numeric_state
+    entity_id: sensor.coffee_water_scale_water_percent
+    below: 18
+    for:
+      minutes: 1
+    id: refill
+  - trigger: numeric_state
+    entity_id: sensor.coffee_water_scale_water_percent
+    below: 15
+    for:
+      minutes: 1
+    id: refill
+  - trigger: numeric_state
+    entity_id: sensor.coffee_water_scale_water_percent
+    below: 10
+    for:
+      minutes: 1
+    id: refill
+conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state.state not in ['unavailable', 'unknown'] }}"
+  - condition: state
+    entity_id: binary_sensor.coffee_water_scale_bottle_present
+    state: "on"
+  - condition: time
+    after: "07:00:00"
+    before: "21:00:00"
+actions:
+  - variables:
+      volume_before: "{{ state_attr('media_player.echo_show', 'volume_level') }}"
+      message: >-
+        {{ "We're at half the water." if trigger.id == 'half'
+           else 'Hey, refill the bottle before you make a coffee.' }}
+  # Announce at 90 %, then put the volume back.
+  - action: media_player.volume_set
+    target:
+      entity_id: media_player.echo_show
+    data:
+      volume_level: 0.9
+  - delay:
+      seconds: 2
+  - action: notify.alexa_media_echo_show
+    data:
+      message: "{{ message }}"
+      data:
+        type: announce
+  - delay:
+      seconds: 15
+  - if:
+      - condition: template
+        value_template: "{{ volume_before is number }}"
+    then:
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.echo_show
+        data:
+          volume_level: "{{ volume_before }}"
