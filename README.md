@@ -132,7 +132,8 @@ The calibration is stored on the ESP32 and survives reboots and updates.
 4. For the questions, create one routine per phrase in the Alexa app ("check the scale", "how much coffee
    water is left", "how many coffees can I make"), with the action *Alexa says: "Checking the scale"*. Alexa
    cannot hand a question to Home Assistant by itself: the routine makes it log the phrase, and the
-   automation answers 8 s later.
+   automation answers 4 s later (about 6–11 s after you speak, since Alexa takes a few seconds to
+   report the phrase).
 
 The author's setup speaks Italian; the English sentences here are a translation, so check that the keywords
 in `voice-questions.yaml` match the way your Alexa writes the phrase (Developer Tools → States →

@@ -2,7 +2,8 @@
 # Alexa cannot pass a question to Home Assistant by itself: create one routine per phrase in the Alexa app
 # (e.g. "how much coffee water is left", "check the scale", "how many coffees can I make"), with the action
 # "Alexa says: Checking the scale". Alexa Media Player then reports the phrase in last_called_summary, this
-# automation matches it and answers on the same Echo 8 s later, when Alexa has finished speaking.
+# automation matches it and answers on the same Echo 4 s later, when Alexa has finished speaking (3 s was
+# too short: the answer got lost under "Checking the scale"; keep the routine's sentence short).
 # Side effect: any phrase that contains "bottle" or "scale" gets an answer.
 alias: Coffee - voice questions to Alexa on the water level
 mode: single
@@ -17,7 +18,7 @@ conditions:
       {{ 'bottle' in f or 'scale' in f or ('coffee' in f and ('water' in f or 'how many' in f or 'level' in f)) }}
 actions:
   - delay:
-      seconds: 8
+      seconds: 4
   - action: notify.alexa_media_echo_show
     data:
       message: >-
