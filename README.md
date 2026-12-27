@@ -122,6 +122,23 @@ Home Assistant finds the device by itself (ESPHome integration). Then calibrate,
 
 The calibration is stored on the ESP32 and survives reboots and updates.
 
+## Changing the bottle
+
+There is nothing to reset: the scale just weighs, all the time.
+
+- **Refilling the same bottle.** Lift it and the weight drops below half the empty-bottle tare: after 3 s
+  *Bottle present* turns off and the alerts pause. Put it back full and the level is back near 100 %, so
+  every threshold re-arms by itself.
+- **A different bottle** (smaller, bigger, another material). The load cell's calibration (*Raw zero* and
+  *Raw per gram*) stays as it is. Update only two numbers, under *Settings → Devices & services → ESPHome →
+  Coffee water scale → Configuration*:
+  1. put the new bottle on the plate **empty** and copy the *Weight* value into **Empty bottle tare**
+     (0–200 g: fine for PET, too low for most glass bottles, raise `max_value` in the firmware for those);
+  2. fill it as full as you normally do, put it back and write *Water* (ml) into **Bottle capacity**
+     (500–2500 ml, steps of 50), so that "full" reads 100 %.
+
+  The bottle must still fit the holder, and bottle plus water must stay under the cell's 3 kg.
+
 ## Set up Home Assistant and Alexa
 
 1. Copy [`home-assistant/announcements.yaml`](home-assistant/announcements.yaml) and
@@ -153,7 +170,8 @@ in `voice-questions.yaml` match the way your Alexa writes the phrase (Developer 
 ## Limits
 
 - Tested on one machine, one bottle size (1.5 L PET) and one Echo.
-- The level is only as good as the calibration: redo it if you change bottle type.
+- The level is only as good as the calibration. A new bottle needs a new *Empty bottle tare* and
+  *Bottle capacity* (see [Changing the bottle](#changing-the-bottle)); a new load cell needs the full calibration.
 - An ESP32 restart is silent by design: thresholds already passed are not announced again.
 
 ## License
