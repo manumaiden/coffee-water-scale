@@ -74,7 +74,7 @@ number:
     optimistic: true
     restore_value: true
     min_value: 0
-    max_value: 200
+    max_value: 1000              # up to 1000 g: glass bottles too
     step: 1
     initial_value: 39            # empty 1.5 L PET bottle
     unit_of_measurement: g
@@ -87,7 +87,7 @@ number:
     restore_value: true
     min_value: 500
     max_value: 2500
-    step: 50
+    step: 10
     initial_value: 1500
     unit_of_measurement: ml
     mode: box
@@ -126,6 +126,32 @@ button:
           float scale = (id(raw_weight).state - id(zero_raw).state) / id(ref_weight_g).state;
           if (fabsf(scale) <= 100) { ESP_LOGW("calibration", "Scale refused: the reference weight is not on the plate (scale %.1f)", scale); return; }
           auto call = id(raw_per_g).make_call(); call.set_value(scale); call.perform();
+  # Changing the bottle: these two buttons write the tare and the capacity from the current weight;
+  # the load cell's calibration does not change. Both refuse while the weight is not stable yet
+  # (bottle just put down: try again after ~10 s).
+  - platform: template
+    name: "Save tare (empty bottle)"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          float g = id(weight_g).state;
+          float now = (id(raw_weight).state - id(zero_raw).state) / id(raw_per_g).state;
+          if (isnan(g) || isnan(now) || fabsf(now - g) > 3) { ESP_LOGW("calibration", "Save tare refused: weight not stable yet, try again in 10 s"); return; }
+          if (g < 5 || g > 1000) { ESP_LOGW("calibration", "Save tare refused: %.0f g (5-1000 g allowed, empty bottle on the plate)", g); return; }
+          auto call = id(tare_g).make_call(); call.set_value(roundf(g)); call.perform();
+          ESP_LOGI("calibration", "Empty bottle tare = %.0f g", roundf(g));
+  - platform: template
+    name: "Save capacity (full bottle)"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          float g = id(weight_g).state;
+          float now = (id(raw_weight).state - id(zero_raw).state) / id(raw_per_g).state;
+          if (isnan(g) || isnan(now) || fabsf(now - g) > 3) { ESP_LOGW("calibration", "Save capacity refused: weight not stable yet, try again in 10 s"); return; }
+          float ml = roundf((g - id(tare_g).state) / 10) * 10;   // 1 g of water = 1 ml, steps of 10 ml
+          if (ml < 300 || ml > 2500) { ESP_LOGW("calibration", "Save capacity refused: %.0f ml (300-2500 ml allowed, full bottle on the plate, tare saved first)", ml); return; }
+          auto call = id(capacity_ml).make_call(); call.set_value(ml); call.perform();
+          ESP_LOGI("calibration", "Bottle capacity = %.0f ml", ml);
 
 sensor:
   - platform: hx711

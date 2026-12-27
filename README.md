@@ -35,8 +35,8 @@ how many coffees are left.
   - lift the bottle to refill and the alerts pause.
 - **Answers questions**: *"Alexa, check the scale"* → *"The coffee water is at 63 percent, about 950
   millilitres. That is enough for about 25 coffees."*
-- **Calibrates from Home Assistant**: buttons and number fields, no reflashing. The buttons refuse the
-  presses that would wipe a good calibration.
+- **Calibrates from Home Assistant**: buttons and number fields, no reflashing. Two more buttons set up a
+  new bottle in two presses. The buttons refuse the presses that would wipe a good calibration.
 
 Measured over a week of real use: 91 espressos, 36 ml each on average; every announcement came at the right
 threshold, none while a coffee was running.
@@ -129,13 +129,15 @@ There is nothing to reset: the scale just weighs, all the time.
 - **Refilling the same bottle.** Lift it and the weight drops below half the empty-bottle tare: after 3 s
   *Bottle present* turns off and the alerts pause. Put it back full and the level is back near 100 %, so
   every threshold re-arms by itself.
-- **A different bottle** (smaller, bigger, another material). The load cell's calibration (*Raw zero* and
-  *Raw per gram*) stays as it is. Update only two numbers, under *Settings → Devices & services → ESPHome →
-  Coffee water scale → Configuration*:
-  1. put the new bottle on the plate **empty** and copy the *Weight* value into **Empty bottle tare**
-     (0–200 g: fine for PET, too low for most glass bottles, raise `max_value` in the firmware for those);
-  2. fill it as full as you normally do, put it back and write *Water* (ml) into **Bottle capacity**
-     (500–2500 ml, steps of 50), so that "full" reads 100 %.
+- **A different bottle** (smaller, bigger, glass). The load cell's calibration (*Raw zero* and
+  *Raw per gram*) stays as it is. Two buttons, under *Settings → Devices & services → ESPHome →
+  Coffee water scale → Configuration*, do the rest from the current weight:
+  1. put the new bottle on the plate **empty**, wait ~10 s, press **Save tare (empty bottle)** (5–1000 g);
+  2. fill it as full as you normally do, put it back, wait ~10 s, press **Save capacity (full bottle)**
+     (300–2500 ml, rounded to 10 ml), so that "full" reads 100 %.
+
+  A press is refused, with a warning in the ESPHome log, while the weight is still settling or out of range.
+  Do step 1 within a minute: an empty bottle left on the plate in the daytime gets the refill announcements.
 
   The bottle must still fit the holder, and bottle plus water must stay under the cell's 3 kg.
 
